@@ -6,6 +6,7 @@ const path = require("path");
 const QRCode = require("qrcode");
 const multer = require("multer");
 const smartSearchProducts = require("./smart-search");
+const { generateCustomerReply } = require("./ai-reply");
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -454,7 +455,7 @@ app.get("/api/whatsapp/webhook", (req, res) => {
   const token = req.query["hub.verify_token"];
   const challenge = req.query["hub.challenge"];
 
-  if (mode === "subscribe" && token === "dukaanai_verify_2026") {
+  if (mode === "subscribe" && token === process.env.WHATSAPP_VERIFY_TOKEN) {
     console.log("✅ WhatsApp webhook verified");
     return res.status(200).send(challenge);
   }
@@ -660,6 +661,31 @@ app.post("/api/whatsapp/webhook", async (req, res) => {
             `RAM: ${p.ram || "N/A"} | Storage: ${p.storage || "N/A"}\n` +
             `🟢 Stock: ${p.stock}`
           ).join("\n\n");
+      }
+    }
+
+    // AI CUSTOMER REPLY INTEGRATION
+    if (text && customerWhatsApp) {
+      try {
+        const availableProducts = products
+          .filter(p => Number(p.stock) > 0)
+          .map(p => ({
+            name: p.name,
+            price: p.price,
+            ram: p.ram,
+            storage: p.storage,
+            network: p.network,
+            stock: p.stock
+          }));
+
+        reply = await generateCustomerReply(
+          customerWhatsApp,
+          text,
+          availableProducts,
+          SHOP_NAME
+        );
+      } catch (aiError) {
+        console.error("Gemini AI error; using existing reply:", aiError.message);
       }
     }
 

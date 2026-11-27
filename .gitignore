@@ -4,3 +4,8 @@ public/uploads/
 server.js.backup
 *.tar.gz
 server_backup_*.js
+
+# Private customer data
+data/customer-memory.json
+server-backup.js
+server-before-ai-integration.js
